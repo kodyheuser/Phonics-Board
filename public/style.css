@@ -1706,6 +1706,20 @@ body.is-dragging-tile.trash-hover #trash-can {
     filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
 }
 
+/* Responsive centered modals that never clip off small screens */
+.app-modal {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    max-width: 94vw !important;
+    max-height: calc(100vh - 32px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box;
+    z-index: 1000001 !important;
+    scrollbar-width: thin;
+}
+
 /* ============================================================
    MOBILE & SMALL TABLET OPTIMIZATIONS (PC view >768px untouched)
    ============================================================ */
@@ -1744,23 +1758,6 @@ body.is-dragging-tile.trash-hover #trash-can {
     #modal-username,
     #modal-password {
         width: 100% !important;
-        box-sizing: border-box;
-    }
-
-    #game-selection-modal,
-    #games-menu-modal,
-    #climber-menu-modal,
-    #ttt-menu-modal,
-    #flashcard-menu-modal,
-    #sticker-modal,
-    #changelog-modal,
-    #cb-edit-tile-modal {
-        width: 94vw !important;
-        max-width: 94vw !important;
-        max-height: 82vh !important;
-        overflow-y: auto;
-        top: 10% !important;
-        transform: translateX(-50%) !important;
         box-sizing: border-box;
     }
 

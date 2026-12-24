@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=1.5.2">
+    <link rel="stylesheet" href="style.css?v=1.5.3">
     <script src="/presetwordlists.js?v=1.3.0"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -643,8 +643,8 @@
         </div>
     </div>
 
-    <div id="game-selection-modal" role="dialog" aria-modal="true" aria-label="Game Selection Hub"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 600px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="game-selection-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Game Selection Hub"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 600px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <h3 style="margin: 0; color: #00bcd4; text-align: center; font-size: 24px;">🎯 Game Selection Hub</h3>
         <p style="text-align: center; color: #bbb; margin-top: -10px;">Select a game to configure and launch</p>
 
@@ -681,8 +681,8 @@
             style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%;">Close</button>
     </div>
 
-    <div id="games-menu-modal" role="dialog" aria-modal="true" aria-label="4 in a Row Settings"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="games-menu-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="4 in a Row Settings"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <button onclick="openGameSelectionHub()"
                 style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
@@ -782,8 +782,8 @@
             style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
     </div>
 
-    <div id="climber-menu-modal" role="dialog" aria-modal="true" aria-label="Word Climber Settings"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="climber-menu-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Word Climber Settings"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <button onclick="openGameSelectionHub()"
                 style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
@@ -877,8 +877,8 @@
             style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
     </div>
 
-    <div id="ttt-menu-modal" role="dialog" aria-modal="true" aria-label="Tic Tac Toe Settings"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="ttt-menu-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Tic Tac Toe Settings"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <button onclick="openGameSelectionHub()"
                 style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
@@ -965,8 +965,8 @@
             style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
     </div>
 
-    <div id="flashcard-menu-modal" role="dialog" aria-modal="true" aria-label="Flash Cards Settings"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="flashcard-menu-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Flash Cards Settings"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <button onclick="openGameSelectionHub()"
                 style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
@@ -1002,8 +1002,8 @@
             style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
     </div>
     
-    <div id="sticker-modal" role="dialog" aria-modal="true" aria-label="Send Sticker"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #ffeb3b; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 250px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="sticker-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Send Sticker"
+        style="display: none; background: #222; border: 2px solid #ffeb3b; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 260px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <h3 style="margin: 0; color: #ffeb3b; font-size: 18px;">⭐ Send Sticker</h3>
             <button onclick="document.getElementById('sticker-modal').style.display = 'none'"
@@ -1024,8 +1024,8 @@
     
     <div id="trash-can" class="student-restricted" data-html2canvas-ignore="true">🗑️ Drop to Delete</div>
 
-    <div id="changelog-modal" role="dialog" aria-modal="true" aria-label="What's New"
-        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="changelog-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="What's New"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 15px; width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">📝 What's New!</h3>
             <button onclick="document.getElementById('changelog-modal').style.display = 'none'"
@@ -1037,8 +1037,8 @@
             style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">Awesome!</button>
     </div>
 
-    <div id="cb-edit-tile-modal" role="dialog" aria-modal="true" aria-label="Edit Tile"
-        style="display: none; position: fixed; top: 20%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000001; color: white; flex-direction: column; gap: 12px; width: 300px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div id="cb-edit-tile-modal" class="app-modal" role="dialog" aria-modal="true" aria-label="Edit Tile"
+        style="display: none; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; color: white; flex-direction: column; gap: 12px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
         <div style="display: flex; align-items: center; justify-content: space-between;">
             <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">Edit Tile</h3>
             <button type="button" onclick="document.getElementById('cb-edit-tile-modal').style.display = 'none'"
