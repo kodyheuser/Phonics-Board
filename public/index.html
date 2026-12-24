@@ -1,51 +1,358 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blosser Center Board</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#1E8B6A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Blosser Board">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.5.2">
+    <script src="/presetwordlists.js?v=1.3.0"></script>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
+
 <body class="bg-black font-opendyslexic" data-current-level="4">
 
     <div class="toolbar" data-html2canvas-ignore="true">
         <div class="left-group">
             <img src="/logo.png" alt="Blosser Center Logo" class="toolbar-logo" onerror="this.style.display='none'">
             <h1>Blosser Center</h1>
-            <div class="room-info">Room: <span id="room-display">...</span> <span id="role-badge" style="color: #aaa; font-size: 12px; margin-left: 5px;"></span></div>
-            <button type="button" class="icon-btn tutor-only" onclick="copyRoomLink()">🔗</button>
+            <div class="room-info">Room: <span id="room-display">...</span> <span id="role-badge"
+                    style="color: #aaa; font-size: 12px; margin-left: 5px;"></span></div>
+            <button type="button" class="icon-btn toolbar-icon-only tutor-only" onclick="copyRoomLink()" aria-label="Copy student join link" title="Copy student join link">🔗</button>
+            <button id="btn-games-menu" class="tool-btn toolbar-icon-only tutor-only" onclick="toggleGameSelectionMenu()" style="background: #e0f7fa; color: #111;" aria-label="Games" title="Games">🎮</button>
+            <button id="btn-stickers-menu" class="tool-btn toolbar-icon-only tutor-only" onclick="document.getElementById('sticker-modal').style.display = 'flex';" style="background: #ffeb3b; color: black; font-weight: bold;" aria-label="Stickers" title="Stickers">⭐</button>
             <button type="button" class="icon-btn red-btn" onclick="exitRoom()">Exit</button>
             <div class="drawing-group">
-                <button type="button" id="btn-draw" class="tool-btn student-restricted" onclick="setDrawMode('draw')">✎</button>
-                <button type="button" id="btn-erase" class="tool-btn student-restricted" onclick="setDrawMode('erase')">🧽</button>
+                <button type="button" id="btn-draw" class="tool-btn toolbar-icon-only student-restricted"
+                    onclick="setDrawMode('draw')" oncontextmenu="togglePenColorPopover(event)" aria-label="Draw pen" title="Left-click to draw, right-click to pick color">✎</button>
+                <button type="button" id="btn-erase" class="tool-btn toolbar-icon-only student-restricted"
+                    onclick="setDrawMode('erase')" aria-label="Eraser" title="Eraser">🧽</button>
                 <button type="button" class="tool-btn red-btn tutor-only" onclick="clearLocalDrawings()">Clear</button>
             </div>
-            <button type="button" class="icon-btn tutor-only" onclick="takeSnapshot()" style="background: #4caf50;">📸 Snap</button>
-            <button type="button" class="icon-btn" onclick="toggleSettingsMenu()">⚙️</button>
+            <button type="button" class="icon-btn toolbar-icon-only student-restricted" onclick="performUndo()" aria-label="Undo" title="Undo (Ctrl+Z)">↩</button>
+            <button type="button" class="icon-btn toolbar-icon-only student-restricted" onclick="performRedo()" aria-label="Redo" title="Redo (Ctrl+Y)">↪</button>
+            <button type="button" id="btn-audio-mute" class="icon-btn toolbar-icon-only tutor-only" onclick="toggleMuteAudio()" aria-label="Mute board sounds" title="Mute board sounds">🔊</button>
+            <button type="button" id="btn-session-timer" class="icon-btn tutor-only" onclick="toggleSessionTimer()" oncontextmenu="resetSessionTimer(event)" aria-label="Session timer" title="Click to start/pause, right-click to reset">⏱ <span id="session-timer-display">00:00</span></button>
+            <button type="button" class="icon-btn tutor-only" onclick="takeSnapshot()" style="background: #4caf50;" aria-label="Take snapshot" title="Take snapshot">📸
+                Snap</button>
+            <button type="button" class="icon-btn toolbar-icon-only tutor-only" onclick="requestTabSwitch('settings')" aria-label="Settings" title="Settings">⚙️</button>
         </div>
         <div class="right-group">
-            <button type="button" id="btn-reset" class="reset-btn student-restricted" onclick="requestResetBoard()">Reset Tiles</button>
+            <button type="button" id="btn-reset" class="reset-btn student-restricted"
+                onclick="requestResetBoard()">Reset Tiles</button>
         </div>
+    </div>
+
+    <div id="tabs-bar" class="tabs-bar" data-html2canvas-ignore="true">
+        <button id="tab-main" class="tab-btn active" onclick="requestTabSwitch('main')">Main Board</button>
+        <button id="tab-settings" class="tab-btn tutor-only" onclick="requestTabSwitch('settings')">Settings</button>
+        <button id="tab-admin" class="tab-btn tutor-only" style="display: none;"
+            onclick="requestTabSwitch('admin')">Admin</button>
     </div>
 
     <div id="board" class="board student-restricted-move">
         <div id="board-bg"></div>
         <canvas id="drawing-layer"></canvas>
-        <div id="trash-can" class="student-restricted" data-html2canvas-ignore="true">🗑️ Drop to Delete</div>
+        <div id="active-tiles-layer"></div>
+
+        <div id="settings-menu" style="display: none;" data-html2canvas-ignore="true">
+            <div
+                style="max-width: 600px; margin: 0 auto; background: #2a2a2a; padding: 30px; border-radius: 8px; border: 1px solid #444; margin-top: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+                <div class="tutor-only">
+
+                    <div id="admin-access-btn" style="display: none; margin-bottom: 15px;">
+                        <button type="button" onclick="openAdminModal()"
+                            style="width: 100%; background: #ff9800; color: black; font-weight: bold; border: none; border-radius: 4px; padding: 10px; cursor: pointer;">👑
+                            Open Admin Dashboard</button>
+                        <hr>
+                    </div>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Change Password</h4>
+                    <div style="margin-bottom: 15px;">
+                        <input type="password" id="current-password" placeholder="Current Password"
+                            style="width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 5px; border-radius: 4px; border: 1px solid #555; background: #111; color: white;">
+                        <input type="password" id="new-tutor-password" placeholder="New Password"
+                            style="width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 5px; border-radius: 4px; border: 1px solid #555; background: #111; color: white;">
+                        <button type="button" onclick="requestPasswordChange()"
+                            style="width: 100%; background: #00bcd4; color: black; font-weight: bold; border: none; border-radius: 4px; padding: 8px; cursor: pointer;">Update
+                            Password</button>
+                    </div>
+                    <hr>
+
+
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Board Background</h4>
+                    <select id="bg-select" onchange="emitBackgroundChange(this.value)"
+                        style="width: 100%; padding: 5px; background: #111; border: 1px solid #555; color: white; margin-bottom: 15px;">
+                        <option value="none">None (Blank)</option>
+                        <option value="elkonin3">3 Sound Boxes</option>
+                        <option value="elkonin4">4 Sound Boxes</option>
+                        <option value="tchart">T-Chart</option>
+                    </select>
+                    <p style="color: #888; font-size: 11px; margin-top: -10px; margin-bottom: 15px;">Tip: Right-Click
+                        any tile to flip/hide it!</p>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Student Permissions</h4>
+                    <label style="display: block; margin-bottom: 5px;"><input type="checkbox" id="perm-move"
+                            onchange="emitPermissions()"> Move Tiles</label>
+                    <label style="display: block; margin-bottom: 5px;"><input type="checkbox" id="perm-draw"
+                            onchange="emitPermissions()"> Use Pen</label>
+                    <label style="display: block; margin-bottom: 15px;"><input type="checkbox" id="perm-erase"
+                            onchange="emitPermissions()"> Use Eraser</label>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Create Custom Tile</h4>
+                    <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                        <input type="text" id="custom-tile-text" placeholder="Text..."
+                            style="width: 50%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
+                        <select id="custom-tile-color" onchange="toggleCustomTileColorPicker(this.value)"
+                            style="width: 30%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
+                            <option value="white">White</option>
+                            <option value="green">Green</option>
+                            <option value="red">Red</option>
+                            <option value="yellow">Yellow</option>
+                            <option value="custom">Custom...</option>
+                        </select>
+                        <button type="button" onclick="spawnCustomTile()"
+                            style="width: 20%; background: #00bcd4; border: none; font-weight: bold; cursor: pointer;">+</button>
+                    </div>
+                    <div id="custom-tile-color-picker-row" style="display: none; align-items: center; gap: 8px; margin-bottom: 15px;">
+                        <label for="custom-tile-color-picker" style="color: #bbb; font-size: 13px;">Pick color:</label>
+                        <input type="color" id="custom-tile-color-picker" value="#00bcd4"
+                            aria-label="Custom tile color" title="Pick custom tile color"
+                            style="width: 44px; height: 32px; padding: 0; border: 1px solid #555; border-radius: 4px; background: #111; cursor: pointer;">
+                        <span id="custom-tile-color-hex" style="color: #aaa; font-size: 12px; font-family: monospace;">#00bcd4</span>
+                    </div>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Lesson Layouts</h4>
+                    <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                        <input type="text" id="layout-name" placeholder="Name..."
+                            style="width: 65%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
+                        <button type="button" onclick="saveCurrentLayout()"
+                            style="width: 35%; background: #558b2f; color: white; border: none; cursor: pointer;">Save</button>
+                    </div>
+                    <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+                        <select id="layout-select"
+                            style="width: 50%; padding: 5px; background: #111; border: 1px solid #555; color: white;"></select>
+                        <button type="button" onclick="loadSelectedLayout()"
+                            style="width: 25%; background: #e53935; color: white; border: none; cursor: pointer;">Load</button>
+                        <button type="button" onclick="deleteSelectedLayout()"
+                            style="width: 25%; background: #555; color: white; border: none; cursor: pointer;">Del</button>
+                    </div>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Custom Board Tabs (Presets)</h4>
+                    <p style="color: #888; font-size: 11px; margin-top: -10px; margin-bottom: 10px;">Open up to 3 custom tile boards and save each as a preset.</p>
+                    <div class="custom-board-settings-list">
+                        <div class="custom-board-settings-row">
+                            <input type="text" id="custom-board-name-1" value="Custom 1" maxlength="32"
+                                onchange="renameCustomBoard(1)" aria-label="Custom board 1 name">
+                            <span id="custom-board-count-1" class="cb-count">0 tiles saved</span>
+                            <button type="button" id="btn-toggle-custom-1" class="cb-toggle-btn"
+                                onclick="toggleCustomBoard(1)">Open</button>
+                        </div>
+                        <div class="custom-board-settings-row">
+                            <input type="text" id="custom-board-name-2" value="Custom 2" maxlength="32"
+                                onchange="renameCustomBoard(2)" aria-label="Custom board 2 name">
+                            <span id="custom-board-count-2" class="cb-count">0 tiles saved</span>
+                            <button type="button" id="btn-toggle-custom-2" class="cb-toggle-btn"
+                                onclick="toggleCustomBoard(2)">Open</button>
+                        </div>
+                        <div class="custom-board-settings-row">
+                            <input type="text" id="custom-board-name-3" value="Custom 3" maxlength="32"
+                                onchange="renameCustomBoard(3)" aria-label="Custom board 3 name">
+                            <span id="custom-board-count-3" class="cb-count">0 tiles saved</span>
+                            <button type="button" id="btn-toggle-custom-3" class="cb-toggle-btn"
+                                onclick="toggleCustomBoard(3)">Open</button>
+                        </div>
+                    </div>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Backup / Share Presets (JSON)</h4>
+                    <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                        <button type="button" onclick="exportAllPresets()"
+                            style="flex: 1; background: #00bcd4; color: black; font-weight: bold; border: none; border-radius: 4px; padding: 8px; cursor: pointer;">Export JSON</button>
+                        <label style="flex: 1; background: #555; color: white; font-weight: bold; border-radius: 4px; padding: 8px; cursor: pointer; text-align: center;">
+                            Import JSON
+                            <input type="file" accept="application/json,.json" onchange="importAllPresets(event)" style="display: none;">
+                        </label>
+                    </div>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Missed Flash Card Words</h4>
+                    <div id="missed-word-history-list"
+                        style="background: #111; border: 1px solid #555; border-radius: 4px; padding: 8px; font-size: 12px; color: #ddd; max-height: 90px; overflow-y: auto; margin-bottom: 8px;">No missed words recorded yet.</div>
+                    <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                        <button type="button" onclick="copyMissedWordHistory()"
+                            style="flex: 1; background: #2196f3; color: white; font-weight: bold; border: none; border-radius: 4px; padding: 6px; cursor: pointer;">Copy Words</button>
+                        <button type="button" onclick="clearMissedWordHistory()"
+                            style="flex: 1; background: #555; color: white; border: none; border-radius: 4px; padding: 6px; cursor: pointer;">Clear History</button>
+                    </div>
+                    <hr>
+
+                    <h4 style="color: #00bcd4; margin-top: 0;">Start Level</h4>
+                    <div class="size-group">
+                        <button type="button" id="btn-start-1" class="tool-btn" onclick="changeStartLevel(1)">1</button>
+                        <button type="button" id="btn-start-2" class="tool-btn" onclick="changeStartLevel(2)">2</button>
+                        <button type="button" id="btn-start-3" class="tool-btn" onclick="changeStartLevel(3)">3</button>
+                        <button type="button" id="btn-start-4" class="tool-btn active"
+                            onclick="changeStartLevel(4)">4</button>
+                    </div>
+                    <hr>
+                </div>
+
+                <h4 style="margin-top: 0;">Theme</h4>
+                <select id="theme-select" onchange="changeTheme(this.value)" style="width: 100%;">
+                    <option value="bg-black">Black</option>
+                    <option value="bg-white">White</option>
+                    <option value="bg-purple">Purple</option>
+                    <option value="bg-dark-blue">Blue</option>
+                </select>
+                <hr>
+                <h4>Font</h4>
+                <select id="font-select" onchange="changeFont(this.value)" style="width: 100%;">
+                    <option value="font-opendyslexic">OpenDyslexic</option>
+                    <option value="font-poppins">Poppins</option>
+                    <option value="font-comic">Comic Sans</option>
+                    <option value="font-serif">Serif</option>
+                </select>
+                <hr>
+                <h4>Pen Size</h4>
+                <div class="size-group">
+                    <button type="button" id="size-2" class="size-btn selected-size"
+                        onclick="updatePenSize(2)">S</button>
+                    <button type="button" id="size-5" class="size-btn" onclick="updatePenSize(5)">M</button>
+                    <button type="button" id="size-10" class="size-btn" onclick="updatePenSize(10)">L</button>
+                </div>
+                <hr>
+                <h4>Pen Color</h4>
+                <div class="pen-color-group">
+                    <button type="button" class="pen-color-swatch active" data-color="auto" onclick="setPenColor('auto')" title="Auto (Matches Theme)">A</button>
+                    <button type="button" class="pen-color-swatch" data-color="#e53935" style="background: #e53935;" onclick="setPenColor('#e53935')" aria-label="Red pen" title="Red"></button>
+                    <button type="button" class="pen-color-swatch" data-color="#fdd835" style="background: #fdd835;" onclick="setPenColor('#fdd835')" aria-label="Yellow pen" title="Yellow"></button>
+                    <button type="button" class="pen-color-swatch" data-color="#1e88e5" style="background: #1e88e5;" onclick="setPenColor('#1e88e5')" aria-label="Blue pen" title="Blue"></button>
+                    <button type="button" class="pen-color-swatch" data-color="#43a047" style="background: #43a047;" onclick="setPenColor('#43a047')" aria-label="Green pen" title="Green"></button>
+                    <input type="color" id="pen-color-picker" value="#00bcd4" oninput="setPenColor(this.value)" aria-label="Custom pen color" title="Custom pen color" class="pen-color-picker">
+                </div>
+                <hr>
+                <h4>Sound Volume</h4>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="range" id="audio-volume-slider" min="0" max="1" step="0.05" value="0.8"
+                        oninput="setAudioVolume(this.value)" style="flex: 1;">
+                </div>
+
+                <div
+                    style="margin-top: 20px; font-size: 10px; color: #777; text-align: center; border-top: 1px solid #444; padding-top: 10px; cursor: pointer;"
+                    onclick="document.getElementById('changelog-modal').style.display = 'flex'">
+                    Developed by Kody Heuser <span id="version-display" style="font-weight: bold; color: #00bcd4;"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="admin-modal"
+            style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #222; z-index: 100; align-items: flex-start; justify-content: center; overflow-y: auto;">
+            <div style="background: #222; padding: 30px; width: 100%; max-width: 800px; margin: 40px auto;">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <h2 style="color: #ff9800; margin: 0;">👑 Master Admin Dashboard</h2>
+
+                </div>
+
+                <div
+                    style="background: #111; border-radius: 6px; padding: 10px; border: 1px solid #444; margin-bottom: 20px;">
+                    <table
+                        style="width: 100%; border-collapse: collapse; color: white; text-align: left; font-size: 14px;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #555;">
+                                <th style="padding: 10px;">Username</th>
+                                <th style="padding: 10px;">Display Name</th>
+                                <th style="padding: 10px;">Allowed Rooms</th>
+                                <th style="padding: 10px; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-accounts-list">
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" onclick="showAdminForm()"
+                    style="background: #00bcd4; color: black; font-weight: bold; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-bottom: 20px;">+
+                    Create New Tutor Account</button>
+
+                <div id="admin-form-container"
+                    style="display: none; background: #1a1a1a; padding: 20px; border: 1px solid #00bcd4; border-radius: 6px;">
+                    <h3 id="admin-form-title" style="color: #00bcd4; margin-top: 0; margin-bottom: 15px;">Add Account
+                    </h3>
+                    <input type="hidden" id="admin-edit-target">
+
+                    <label style="color: #bbb; font-size: 12px;">Username (Login ID)</label>
+                    <input type="text" id="admin-username"
+                        style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
+
+                    <label style="color: #bbb; font-size: 12px;">Display Name</label>
+                    <input type="text" id="admin-name"
+                        style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
+
+                    <label style="color: #bbb; font-size: 12px;">Password</label>
+                    <input type="password" id="admin-password"
+                        style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
+
+                    <label style="color: #bbb; font-size: 12px;">Allowed Rooms (e.g., math1, math2, or * for
+                        all)</label>
+                    <input type="text" id="admin-rooms"
+                        style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 20px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" onclick="submitAdminForm()"
+                            style="flex: 1; background: #4caf50; color: white; font-weight: bold; border: none; border-radius: 4px; padding: 12px; cursor: pointer;">Save
+                            Account</button>
+                        <button type="button" onclick="hideAdminForm()"
+                            style="flex: 1; background: #e53935; color: white; font-weight: bold; border: none; border-radius: 4px; padding: 12px; cursor: pointer;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div id="initial-layout">
             <div class="alphabet-strip">
-                <div class="tile white">b</div><div class="tile white">c</div><div class="tile white">d</div>
-                <div class="tile white">f</div><div class="tile white">ph</div><div class="tile white">g</div>
-                <div class="tile white">h</div><div class="tile white">j</div><div class="tile white">k</div>
-                <div class="tile white">l</div><div class="tile white">m</div><div class="tile white">n</div>
-                <div class="tile white">kn</div><div class="tile white">p</div><div class="tile white">r</div>
-                <div class="tile white">wr</div><div class="tile white">s</div><div class="tile white">t</div>
-                <div class="tile white">v</div><div class="tile white">w</div><div class="tile white">x</div>
+                <div class="tile white">b</div>
+                <div class="tile white">c</div>
+                <div class="tile white">d</div>
+                <div class="tile white">f</div>
+                <div class="tile white">ph</div>
+                <div class="tile white">g</div>
+                <div class="tile white">h</div>
+                <div class="tile white">j</div>
+                <div class="tile white">k</div>
+                <div class="tile white">l</div>
+                <div class="tile white">m</div>
+                <div class="tile white">n</div>
+                <div class="tile white">kn</div>
+                <div class="tile white">p</div>
+                <div class="tile white">r</div>
+                <div class="tile white">wr</div>
+                <div class="tile white">s</div>
+                <div class="tile white">t</div>
+                <div class="tile white">v</div>
+                <div class="tile white">w</div>
+                <div class="tile white">x</div>
                 <div class="tile white" data-sound="y">y</div>
-                <div class="tile white">z</div><div class="tile green">e</div><div class="tile plus-tile">+</div>
+                <div class="tile white">z</div>
+                <div class="tile green">e</div>
+                <div class="tile plus-tile">+</div>
             </div>
 
             <div class="main-split">
@@ -58,54 +365,101 @@
                         <div class="tile green" style="grid-area: 5/3">er</div>
                     </div>
                     <div class="prefix-col">
-                        <div class="tile white">un</div><div class="tile white">re</div>
-                        <div class="tile white">in</div><div class="tile white">dis</div>
+                        <div class="tile white">un</div>
+                        <div class="tile white">re</div>
+                        <div class="tile white">in</div>
+                        <div class="tile white">dis</div>
                     </div>
                 </div>
 
                 <div class="center-complex">
                     <div class="vowel-valley-grid">
-                        <div class="tile green" style="grid-area: 1/1">i</div><div class="tile green" style="grid-area: 2/1">e</div>
-                        <div class="tile green" style="grid-area: 3/2">a</div><div class="tile green" style="grid-area: 3/3">oi</div>
-                        <div class="tile green" style="grid-area: 3/4">oy</div><div class="tile yellow" style="grid-area: 3/5">ou</div>
+                        <div class="tile green" style="grid-area: 1/1">i</div>
+                        <div class="tile green" style="grid-area: 2/1">e</div>
+                        <div class="tile green" style="grid-area: 3/2">a</div>
+                        <div class="tile green" style="grid-area: 3/3">oi</div>
+                        <div class="tile green" style="grid-area: 3/4">oy</div>
+                        <div class="tile yellow" style="grid-area: 3/5">ou</div>
                         <div class="tile yellow" style="grid-area: 3/6">ow</div>
-                        <div class="tile green" style="grid-area: 4/2">u</div><div class="tile green" style="grid-area: 4/6">oo</div>
-                        <div class="tile green" style="grid-area: 5/3">o</div><div class="tile green" style="grid-area: 5/4">au</div>
+                        <div class="tile green" style="grid-area: 4/2">u</div>
+                        <div class="tile green" style="grid-area: 4/6">oo</div>
+                        <div class="tile green" style="grid-area: 5/3">o</div>
+                        <div class="tile green" style="grid-area: 5/4">au</div>
                         <div class="tile green" style="grid-area: 5/5">aw</div>
                     </div>
                     <div class="smile-grid">
-                        <div class="tile green" style="grid-area: 1/3">ee</div><div class="tile green" style="grid-area: 1/4">ai</div>
-                        <div class="tile green" style="grid-area: 1/5">ay</div><div class="tile green" style="grid-area: 1/6">oa</div>
-                        <div class="tile green" style="grid-area: 1/7">oe</div><div class="tile green" style="grid-area: 1/8">ue</div>
+                        <div class="tile green" style="grid-area: 1/3">ee</div>
+                        <div class="tile green" style="grid-area: 1/4">ai</div>
+                        <div class="tile green" style="grid-area: 1/5">ay</div>
+                        <div class="tile green" style="grid-area: 1/6">oa</div>
+                        <div class="tile green" style="grid-area: 1/7">oe</div>
+                        <div class="tile green" style="grid-area: 1/8">ue</div>
                         <div class="tile yellow" style="grid-area: 2/2">ea</div>
                         <div class="tile yellow" style="grid-area: 3/2" data-sound="y_vowel">y</div>
                         <div class="tile green" style="grid-area: 2/9">ui</div>
-                        <div class="tile yellow" style="grid-area: 4/3">igh</div><div class="tile red" style="grid-area: 4/4">ei</div>
-                        <div class="tile red" style="grid-area: 4/5">ey</div><div class="tile red" style="grid-area: 4/6">eigh</div>
-                        <div class="tile red" style="grid-area: 4/7">eu</div><div class="tile red" style="grid-area: 4/8">ew</div>
+                        <div class="tile yellow" style="grid-area: 4/3">igh</div>
+                        <div class="tile red" style="grid-area: 4/4">ei</div>
+                        <div class="tile red" style="grid-area: 4/5">ey</div>
+                        <div class="tile red" style="grid-area: 4/6">eigh</div>
+                        <div class="tile red" style="grid-area: 4/7">eu</div>
+                        <div class="tile red" style="grid-area: 4/8">ew</div>
                         <div class="tile red" style="grid-area: 3/9">ie</div>
                     </div>
                 </div>
 
                 <div class="right-complex">
-                    <div class="cluster-row"><div class="tile white">sh</div><div class="tile white">ch</div><div class="tile white">th</div><div class="tile white">wh</div><div class="tile white">qu</div><div class="tile white">ng</div><div class="tile white">nk</div></div>
+                    <div class="cluster-row">
+                        <div class="tile white">sh</div>
+                        <div class="tile white">ch</div>
+                        <div class="tile white">th</div>
+                        <div class="tile white">wh</div>
+                        <div class="tile white">qu</div>
+                        <div class="tile white">ng</div>
+                        <div class="tile white">nk</div>
+                    </div>
                     <div class="floss-col-container">
-                        <div class="floss-pair"><div class="tile white">f</div><div class="tile white">ff</div></div>
-                        <div class="floss-pair"><div class="tile white">l</div><div class="tile white">ll</div></div>
-                        <div class="floss-pair"><div class="tile white">s</div><div class="tile white">ss</div></div>
-                        <div class="floss-pair"><div class="tile white">k</div><div class="tile white">ck</div></div>
-                        <div class="floss-pair"><div class="tile white">ch</div><div class="tile white">tch</div></div>
-                        <div class="floss-pair"><div class="tile white">ge</div><div class="tile white">dge</div></div>
+                        <div class="floss-pair">
+                            <div class="tile white">f</div>
+                            <div class="tile white">ff</div>
+                        </div>
+                        <div class="floss-pair">
+                            <div class="tile white">l</div>
+                            <div class="tile white">ll</div>
+                        </div>
+                        <div class="floss-pair">
+                            <div class="tile white">s</div>
+                            <div class="tile white">ss</div>
+                        </div>
+                        <div class="floss-pair">
+                            <div class="tile white">k</div>
+                            <div class="tile white">ck</div>
+                        </div>
+                        <div class="floss-pair">
+                            <div class="tile white">ch</div>
+                            <div class="tile white">tch</div>
+                        </div>
+                        <div class="floss-pair">
+                            <div class="tile white">ge</div>
+                            <div class="tile white">dge</div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="suffix-row">
-                <div class="tile white">s</div><div class="tile white">es</div><div class="tile white">ing</div>
-                <div class="tile white">ed</div><div class="tile white">er</div><div class="tile white">est</div>
-                <div class="tile white">en</div><div class="tile white" data-sound="y_suffix">y</div>
-                <div class="tile white">ful</div><div class="tile white">ly</div>
-                <div class="tile white wide">ness</div><div class="tile white wide">less</div><div class="tile white wide">ment</div>
+                <div class="tile white">s</div>
+                <div class="tile white">es</div>
+                <div class="tile white">ing</div>
+                <div class="tile white">ed</div>
+                <div class="tile white">er</div>
+                <div class="tile white">est</div>
+                <div class="tile white">en</div>
+                <div class="tile white" data-sound="y_suffix">y</div>
+                <div class="tile white">ful</div>
+                <div class="tile white">ly</div>
+                <div class="tile white wide">ness</div>
+                <div class="tile white wide">less</div>
+                <div class="tile white wide">ment</div>
             </div>
 
             <div class="section-divider"></div>
@@ -113,50 +467,106 @@
                 <div class="roots-layout">
 
                     <div class="roots-col left-aligned">
-                        <div class="roots-pair"><div class="tile green wide">un</div><div class="tile green wide">ex</div></div>
-                        <div class="roots-pair"><div class="tile green wide">in</div><div class="tile green wide">im</div></div>
-                        <div class="roots-pair"><div class="tile green wide">re</div><div class="tile green wide">de</div></div>
-                        <div class="roots-pair"><div class="tile green wide">pre</div><div class="tile green wide">pro</div></div>
-                        <div class="roots-pair"><div class="tile green wide">dis</div><div class="tile green wide">mis</div></div>
-                        <div class="roots-pair"><div class="tile green wide">ab</div><div class="tile green wide">ob</div></div>
-                        <div class="roots-pair"><div class="tile green wide">non</div><div class="tile green wide">anti</div></div>
-                        <div class="roots-pair"><div class="tile green wide">con</div><div class="tile green wide">cor</div></div>
-                        <div class="roots-pair"><div class="tile green wide">sub</div><div class="tile green wide">over</div></div>
-                        <div class="roots-pair"><div class="tile green wide">intro</div><div class="tile green wide">inter</div></div>
-                        <div class="roots-pair"><div class="tile green wide">trans</div></div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">un</div>
+                            <div class="tile green wide">ex</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">in</div>
+                            <div class="tile green wide">im</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">re</div>
+                            <div class="tile green wide">de</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">pre</div>
+                            <div class="tile green wide">pro</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">dis</div>
+                            <div class="tile green wide">mis</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">ab</div>
+                            <div class="tile green wide">ob</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">non</div>
+                            <div class="tile green wide">anti</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">con</div>
+                            <div class="tile green wide">cor</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">sub</div>
+                            <div class="tile green wide">over</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">intro</div>
+                            <div class="tile green wide">inter</div>
+                        </div>
+                        <div class="roots-pair">
+                            <div class="tile green wide">trans</div>
+                        </div>
                     </div>
 
                     <div class="roots-center">
                         <div class="roots-row">
-                            <div class="tile white wide">cept</div><div class="tile white wide">spect</div><div class="tile white wide">scribe</div>
-                            <div class="tile white wide">script</div><div class="tile white wide">struct</div><div class="tile white wide">flect</div>
-                            <div class="tile white wide">tract</div><div class="tile white wide">duct</div><div class="tile white wide">pose</div>
-                            <div class="tile white wide">duce</div><div class="tile white wide">fer</div>
+                            <div class="tile white wide">cept</div>
+                            <div class="tile white wide">spect</div>
+                            <div class="tile white wide">scribe</div>
+                            <div class="tile white wide">script</div>
+                            <div class="tile white wide">struct</div>
+                            <div class="tile white wide">flect</div>
+                            <div class="tile white wide">tract</div>
+                            <div class="tile white wide">duct</div>
                         </div>
                         <div class="roots-row">
-                            <div class="tile white wide">port</div><div class="tile white wide">vert</div><div class="tile white wide">form</div>
-                            <div class="tile white wide">mis</div><div class="tile white wide">mit</div><div class="tile white wide">fact</div>
-                            <div class="tile white wide">dict</div><div class="tile white wide">tend</div><div class="tile white wide">ject</div>
-                            <div class="tile white wide">fect</div><div class="tile white wide">rupt</div><div class="tile white wide">sist</div>
+                            <div class="tile white wide">pose</div>
+                            <div class="tile white wide">duce</div>
+                            <div class="tile white wide">fer</div>
+                            <div class="tile white wide">port</div>
+                            <div class="tile white wide">vert</div>
+                            <div class="tile white wide">form</div>
+                            <div class="tile white wide">mis</div>
+                            <div class="tile white wide">mit</div>
+                        </div>
+                        <div class="roots-row">
+                            <div class="tile white wide">fact</div>
+                            <div class="tile white wide">dict</div>
+                            <div class="tile white wide">tend</div>
+                            <div class="tile white wide">ject</div>
+                            <div class="tile white wide">fect</div>
+                            <div class="tile white wide">rupt</div>
+                            <div class="tile white wide">sist</div>
                         </div>
                     </div>
 
                     <div class="roots-col right-aligned" style="display: flex; flex-direction: column; gap: 10px;">
 
                         <div style="display: flex; flex-direction: row; gap: 5px;">
-                            <div class="tile red wide">le</div><div class="tile red wide">ible</div><div class="tile red wide">able</div>
+                            <div class="tile red wide">le</div>
+                            <div class="tile red wide">ible</div>
+                            <div class="tile red wide">able</div>
                         </div>
 
                         <div style="display: flex; flex-direction: row; gap: 5px;">
-                            <div class="tile red wide">tion</div><div class="tile red wide">ation</div><div class="tile red wide">ssion</div><div class="tile red wide">sion</div>
+                            <div class="tile red wide">tion</div>
+                            <div class="tile red wide">ation</div>
+                            <div class="tile red wide">ssion</div>
+                            <div class="tile red wide">sion</div>
                         </div>
 
                         <div style="display: flex; flex-direction: row; gap: 5px;">
-                            <div class="tile red wide">sure</div><div class="tile red wide">ture</div>
+                            <div class="tile red wide">sure</div>
+                            <div class="tile red wide">ture</div>
                         </div>
 
                         <div style="display: flex; flex-direction: row; gap: 5px;">
-                            <div class="tile red wide">sive</div><div class="tile red wide">tive</div>
+                            <div class="tile red wide">sive</div>
+                            <div class="tile red wide">tive</div>
                         </div>
 
                         <div style="display: flex; flex-direction: row; gap: 5px;">
@@ -173,190 +583,520 @@
 
                     </div>
 
-                </div> <div class="roots-bottom-row">
-                    <div class="roots-vertical-pair"><div class="tile red wide">ciate</div><div class="tile red wide">tiate</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">cient</div><div class="tile red wide">tient</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">cious</div><div class="tile red wide">tious</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">cial</div><div class="tile red wide">tial</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">ance</div><div class="tile red wide">ence</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">ant</div><div class="tile red wide">ent</div></div>
-                    <div class="roots-vertical-pair"><div class="tile red wide">ary</div><div class="tile red wide">ory</div></div>
+                </div>
+                <div class="roots-bottom-row">
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">ciate</div>
+                        <div class="tile red wide">tiate</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">cient</div>
+                        <div class="tile red wide">tient</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">cious</div>
+                        <div class="tile red wide">tious</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">cial</div>
+                        <div class="tile red wide">tial</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">ance</div>
+                        <div class="tile red wide">ence</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">ant</div>
+                        <div class="tile red wide">ent</div>
+                    </div>
+                    <div class="roots-vertical-pair">
+                        <div class="tile red wide">ary</div>
+                        <div class="tile red wide">ory</div>
+                    </div>
                 </div>
 
             </div>
         </div>
     </div>
 
-    <div id="settings-menu" data-html2canvas-ignore="true">
-        <div class="tutor-only">
-
-            <div id="admin-access-btn" style="display: none; margin-bottom: 15px;">
-                <button type="button" onclick="openAdminModal()" style="width: 100%; background: #ff9800; color: black; font-weight: bold; border: none; border-radius: 4px; padding: 10px; cursor: pointer;">👑 Open Admin Dashboard</button>
-                <hr>
-            </div>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Change Password</h4>
-            <div style="margin-bottom: 15px;">
-                <input type="password" id="current-password" placeholder="Current Password" style="width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 5px; border-radius: 4px; border: 1px solid #555; background: #111; color: white;">
-                <input type="password" id="new-tutor-password" placeholder="New Password" style="width: 100%; box-sizing: border-box; padding: 8px; margin-bottom: 5px; border-radius: 4px; border: 1px solid #555; background: #111; color: white;">
-                <button type="button" onclick="requestPasswordChange()" style="width: 100%; background: #00bcd4; color: black; font-weight: bold; border: none; border-radius: 4px; padding: 8px; cursor: pointer;">Update Password</button>
-            </div>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Board Size</h4>
-            <select id="size-select" onchange="emitBoardSize(this.value)" style="width: 100%; padding: 5px; background: #111; border: 1px solid #555; color: white; margin-bottom: 15px;">
-                <option value="large">Large (1920 x 1035)</option>
-                <option value="medium">Medium (1600 x 900)</option>
-                <option value="small">Small (1280 x 720)</option>
-                <option value="xsmall">XSmall (1024 x 576)</option>
-            </select>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Board Background</h4>
-            <select id="bg-select" onchange="emitBackgroundChange(this.value)" style="width: 100%; padding: 5px; background: #111; border: 1px solid #555; color: white; margin-bottom: 15px;">
-                <option value="none">None (Blank)</option>
-                <option value="elkonin3">3 Sound Boxes</option>
-                <option value="elkonin4">4 Sound Boxes</option>
-                <option value="tchart">T-Chart</option>
-            </select>
-            <p style="color: #888; font-size: 11px; margin-top: -10px; margin-bottom: 15px;">Tip: Right-Click any tile to flip/hide it!</p>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Student Permissions</h4>
-            <label style="display: block; margin-bottom: 5px;"><input type="checkbox" id="perm-move" onchange="emitPermissions()"> Move Tiles</label>
-            <label style="display: block; margin-bottom: 5px;"><input type="checkbox" id="perm-draw" onchange="emitPermissions()"> Use Pen</label>
-            <label style="display: block; margin-bottom: 15px;"><input type="checkbox" id="perm-erase" onchange="emitPermissions()"> Use Eraser</label>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Create Custom Tile</h4>
-            <div style="display: flex; gap: 5px; margin-bottom: 15px;">
-                <input type="text" id="custom-tile-text" placeholder="Text..." style="width: 50%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
-                <select id="custom-tile-color" style="width: 30%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
-                    <option value="white">White</option>
-                    <option value="green">Green</option>
-                    <option value="red">Red</option>
-                    <option value="yellow">Yellow</option>
-                </select>
-                <button type="button" onclick="spawnCustomTile()" style="width: 20%; background: #00bcd4; border: none; font-weight: bold; cursor: pointer;">+</button>
-            </div>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Lesson Layouts</h4>
-            <div style="display: flex; gap: 5px; margin-bottom: 5px;">
-                <input type="text" id="layout-name" placeholder="Name..." style="width: 65%; padding: 5px; background: #111; border: 1px solid #555; color: white;">
-                <button type="button" onclick="saveCurrentLayout()" style="width: 35%; background: #558b2f; color: white; border: none; cursor: pointer;">Save</button>
-            </div>
-            <div style="display: flex; gap: 5px; margin-bottom: 15px;">
-                <select id="layout-select" style="width: 50%; padding: 5px; background: #111; border: 1px solid #555; color: white;"></select>
-                <button type="button" onclick="loadSelectedLayout()" style="width: 25%; background: #e53935; color: white; border: none; cursor: pointer;">Load</button>
-                <button type="button" onclick="deleteSelectedLayout()" style="width: 25%; background: #555; color: white; border: none; cursor: pointer;">Del</button>
-            </div>
-            <hr>
-
-            <h4 style="color: #00bcd4; margin-top: 0;">Start Level</h4>
-            <div class="size-group">
-                <button type="button" id="btn-start-1" class="tool-btn" onclick="changeStartLevel(1)">1</button>
-                <button type="button" id="btn-start-2" class="tool-btn" onclick="changeStartLevel(2)">2</button>
-                <button type="button" id="btn-start-3" class="tool-btn" onclick="changeStartLevel(3)">3</button>
-                <button type="button" id="btn-start-4" class="tool-btn active" onclick="changeStartLevel(4)">4</button>
-            </div>
-            <hr>
-        </div>
-
-        <h4 style="margin-top: 0;">Theme</h4>
-        <select id="theme-select" onchange="changeTheme(this.value)" style="width: 100%;">
-            <option value="bg-black">Black</option>
-            <option value="bg-white">White</option>
-            <option value="bg-purple">Purple</option>
-            <option value="bg-dark-blue">Blue</option>
-        </select>
-        <hr>
-        <h4>Font</h4>
-        <select id="font-select" onchange="changeFont(this.value)" style="width: 100%;">
-            <option value="font-opendyslexic">OpenDyslexic</option>
-            <option value="font-poppins">Poppins</option>
-            <option value="font-comic">Comic Sans</option>
-            <option value="font-serif">Serif</option>
-        </select>
-        <hr>
-        <h4>Pen Size</h4>
-        <div class="size-group">
-            <button type="button" id="size-2" class="size-btn selected-size" onclick="updatePenSize(2)">S</button>
-            <button type="button" id="size-5" class="size-btn" onclick="updatePenSize(5)">M</button>
-            <button type="button" id="size-10" class="size-btn" onclick="updatePenSize(10)">L</button>
-        </div>
-
-        <div style="margin-top: 20px; font-size: 10px; color: #777; text-align: center; border-top: 1px solid #444; padding-top: 10px;">
-            Developed by Kody Heuser
-        </div>
-    </div>
-
-    <div id="admin-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000000; align-items: center; justify-content: center;">
-        <div style="background: #222; padding: 30px; border-radius: 8px; border: 2px solid #ff9800; width: 700px; max-height: 90vh; overflow-y: auto;">
-
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                <h2 style="color: #ff9800; margin: 0;">👑 Master Admin Dashboard</h2>
-                <button type="button" onclick="closeAdminModal()" style="background: #555; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; font-weight: bold;">Close</button>
-            </div>
-
-            <div style="background: #111; border-radius: 6px; padding: 10px; border: 1px solid #444; margin-bottom: 20px;">
-                <table style="width: 100%; border-collapse: collapse; color: white; text-align: left; font-size: 14px;">
-                    <thead>
-                        <tr style="border-bottom: 2px solid #555;">
-                            <th style="padding: 10px;">Username</th>
-                            <th style="padding: 10px;">Display Name</th>
-                            <th style="padding: 10px;">Allowed Rooms</th>
-                            <th style="padding: 10px; text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-accounts-list">
-                    </tbody>
-                </table>
-            </div>
-
-            <button type="button" onclick="showAdminForm()" style="background: #00bcd4; color: black; font-weight: bold; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-bottom: 20px;">+ Create New Tutor Account</button>
-
-            <div id="admin-form-container" style="display: none; background: #1a1a1a; padding: 20px; border: 1px solid #00bcd4; border-radius: 6px;">
-                <h3 id="admin-form-title" style="color: #00bcd4; margin-top: 0; margin-bottom: 15px;">Add Account</h3>
-                <input type="hidden" id="admin-edit-target">
-
-                <label style="color: #bbb; font-size: 12px;">Username (Login ID)</label>
-                <input type="text" id="admin-username" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
-
-                <label style="color: #bbb; font-size: 12px;">Display Name</label>
-                <input type="text" id="admin-name" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
-
-                <label style="color: #bbb; font-size: 12px;">Password</label>
-                <input type="password" id="admin-password" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
-
-                <label style="color: #bbb; font-size: 12px;">Allowed Rooms (e.g., math1, math2, or * for all)</label>
-                <input type="text" id="admin-rooms" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 20px; border-radius: 4px; border: 1px solid #555; background: #000; color: white;">
-
-                <div style="display: flex; gap: 10px;">
-                    <button type="button" onclick="submitAdminForm()" style="flex: 1; background: #4caf50; color: white; font-weight: bold; border: none; border-radius: 4px; padding: 12px; cursor: pointer;">Save Account</button>
-                    <button type="button" onclick="hideAdminForm()" style="flex: 1; background: #e53935; color: white; font-weight: bold; border: none; border-radius: 4px; padding: 12px; cursor: pointer;">Cancel</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="landing-modal">
+    <div id="landing-modal" role="dialog" aria-modal="true" aria-label="Join Room">
         <div class="modal-content">
             <h2 style="margin-top: 0;">Blosser Center</h2>
             <p id="modal-error" style="color: #ff5555; display: none;"></p>
             <p style="color: #bbb; margin-bottom: 10px; font-size: 14px;">Enter a Room Name to join</p>
-            <input type="text" id="modal-input" placeholder="Room Name..." autofocus style="padding: 12px; font-size: 18px; border-radius: 6px; border: 1px solid #555; background: #222; color: white; width: 250px; margin-bottom: 20px; display: block; margin-left: auto; margin-right: auto;">
+            <input type="text" id="modal-input" placeholder="Room Name..." autofocus
+                style="padding: 12px; font-size: 18px; border-radius: 6px; border: 1px solid #555; background: #222; color: white; width: 250px; margin-bottom: 20px; display: block; margin-left: auto; margin-right: auto;">
 
-            <div style="background: #2a2a2a; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #444;">
-                <p style="color: #bbb; margin-bottom: 10px; margin-top: 0; font-size: 14px;">Tutor Login (Leave blank if Student)</p>
-                <input type="text" id="modal-username" placeholder="Username" style="padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #555; background: #111; color: white; width: 230px; margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto;">
-                <input type="password" id="modal-password" placeholder="Password" style="padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #555; background: #111; color: white; width: 230px; display: block; margin-left: auto; margin-right: auto;">
+            <div
+                style="background: #2a2a2a; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #444;">
+                <p style="color: #bbb; margin-bottom: 10px; margin-top: 0; font-size: 14px;">Tutor Login (Leave blank if
+                    Student)</p>
+                <input type="text" id="modal-username" placeholder="Username"
+                    style="padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #555; background: #111; color: white; width: 230px; margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto;">
+                <input type="password" id="modal-password" placeholder="Password"
+                    style="padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #555; background: #111; color: white; width: 230px; display: block; margin-left: auto; margin-right: auto;">
             </div>
 
-            <button type="button" onclick="attemptJoinFromModal()" style="padding: 10px 20px; font-size: 16px; background: #00bcd4; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Enter Room</button>
+            <button type="button" onclick="attemptJoinFromModal()"
+                style="padding: 10px 20px; font-size: 16px; background: #00bcd4; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Enter
+                Room</button>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <div id="game-selection-modal" role="dialog" aria-modal="true" aria-label="Game Selection Hub"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 600px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <h3 style="margin: 0; color: #00bcd4; text-align: center; font-size: 24px;">🎯 Game Selection Hub</h3>
+        <p style="text-align: center; color: #bbb; margin-top: -10px;">Select a game to configure and launch</p>
+
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 10px;">
+            <div class="game-card" onclick="openGameConfig('c4')">
+                <img src="/images/c4_preview.png" alt="4 in a Row Preview"
+                    style="width: 100%; height: 120px; object-fit: cover; border-radius: 4px; border: 1px solid #555;">
+                <div style="text-align: center; padding-top: 10px; font-weight: bold; font-size: 16px;">4 in a Row Word
+                    Challenge</div>
+            </div>
+            <div class="game-card" onclick="openGameConfig('climber')">
+                <img src="/images/climber_preview.png" alt="Word Climber Preview"
+                    style="width: 100%; height: 120px; object-fit: cover; border-radius: 4px; border: 1px solid #555;">
+                <div style="text-align: center; padding-top: 10px; font-weight: bold; font-size: 16px;">Word Climber
+                </div>
+            </div>
+            <div class="game-card" onclick="openGameConfig('ttt')">
+                <img src="/images/ttt_preview.png" alt="Tic Tac Toe Preview"
+                    style="width: 100%; height: 120px; object-fit: cover; border-radius: 4px; border: 1px solid #555;">
+                <div style="text-align: center; padding-top: 10px; font-weight: bold; font-size: 16px;">Tic Tac Toe
+                </div>
+            </div>
+            <div class="game-card" onclick="openGameConfig('flashcard')">
+                <img src="/images/fc_preview.png" alt="Flash Cards Preview"
+                    style="width: 100%; height: 120px; object-fit: cover; border-radius: 4px; border: 1px solid #555;">
+                <div style="text-align: center; padding-top: 10px; font-weight: bold; font-size: 16px;">Flash Cards
+                </div>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #444; margin: 5px 0;">
+        <button onclick="toggleGameSelectionMenu()"
+            style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%;">Close</button>
+    </div>
+
+    <div id="games-menu-modal" role="dialog" aria-modal="true" aria-label="4 in a Row Settings"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button onclick="openGameSelectionHub()"
+                style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
+                Back</button>
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">⚙️ 4 in a Row</h3>
+            <div style="width: 50px;"></div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Select Word List(s):</label>
+            <div id="game-list-checkboxes"
+                style="max-height: 150px; overflow-y: auto; background: #333; padding: 5px; border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; font-size: 14px;">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Student Plays As:</label>
+            <select id="game-student-role"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px;">
+                <option value="both">Both (Default)</option>
+                <option value="1">Player 1</option>
+                <option value="2">Player 2</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 1 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('game-p1-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('game-p1-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('game-p1-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('game-p1-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="game-p1-color" value="#e53935"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 2 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('game-p2-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('game-p2-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('game-p2-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('game-p2-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="game-p2-color" value="#ffb300"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #444; margin: 0;">
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Or Custom List (Comma separated):</label>
+            <textarea id="game-custom-words" placeholder="word1, word2, word3..."
+                style="width: 100%; height: 60px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; padding: 5px; box-sizing: border-box; resize: none;"></textarea>
+
+            <div style="display: flex; gap: 5px; margin-top: 5px;">
+                <input type="text" id="game-custom-list-name" placeholder="List Name..."
+                    style="flex: 1; padding: 5px; background: #111; border: 1px solid #555; color: white; border-radius: 4px;">
+                <button onclick="saveGameCustomList()"
+                    style="background: #558b2f; color: white; border: none; cursor: pointer; padding: 5px 10px; border-radius: 4px;">Save</button>
+            </div>
+
+            <div style="display: flex; gap: 5px; margin-top: 5px;">
+                <select id="game-custom-list-select"
+                    style="flex: 1; padding: 5px; background: #111; border: 1px solid #555; color: white; border-radius: 4px;"></select>
+                <button onclick="loadGameCustomList()"
+                    style="background: #e53935; color: white; border: none; cursor: pointer; padding: 5px 10px; border-radius: 4px;">Load</button>
+                <button onclick="deleteGameCustomList()"
+                    style="background: #555; color: white; border: none; cursor: pointer; padding: 5px 10px; border-radius: 4px;">Del</button>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #444; margin: 5px 0;">
+        <button onclick="launchConnectFour()"
+            style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">🎯
+            Spawn 4 in a Row</button>
+        <button
+            onclick="document.getElementById('games-menu-modal').style.display = 'none'; document.getElementById('game-selection-modal').style.display = 'flex';"
+            style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
+    </div>
+
+    <div id="climber-menu-modal" role="dialog" aria-modal="true" aria-label="Word Climber Settings"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button onclick="openGameSelectionHub()"
+                style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
+                Back</button>
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">🎲 Word Climber</h3>
+            <div style="width: 50px;"></div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Select Word List(s):</label>
+            <div id="climber-list-checkboxes"
+                style="max-height: 150px; overflow-y: auto; background: #333; padding: 5px; border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; font-size: 14px;">
+                <!-- Populated by JS -->
+            </div>
+            <textarea id="climber-custom-words" placeholder="Or custom words: word1, word2..."
+                style="width: 100%; height: 50px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; padding: 5px; box-sizing: border-box; resize: none; margin-top: 10px; font-size: 12px;"></textarea>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Student Plays As:</label>
+            <select id="climber-student-role"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px;">
+                <option value="both">Both (Default)</option>
+                <option value="1">Player 1</option>
+                <option value="2">Player 2</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 1 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('climber-p1-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('climber-p1-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('climber-p1-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('climber-p1-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="climber-p1-color" value="#e53935"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 2 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('climber-p2-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('climber-p2-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('climber-p2-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('climber-p2-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="climber-p2-color" value="#1e88e5"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Max Dice Value:</label>
+            <input type="number" id="climber-max-dice" value="6" min="2" max="12"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; box-sizing: border-box;">
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Game Length:</label>
+            <select id="climber-length-select"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; box-sizing: border-box;">
+                <option value="64">Long (64 Tiles, 8x8)</option>
+                <option value="40">Medium (40 Tiles, 8x5)</option>
+                <option value="20">Short (20 Tiles, 5x4)</option>
+            </select>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #444; margin: 5px 0;">
+        <button onclick="launchWordClimber()"
+            style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">🎲
+            Spawn Word Climber</button>
+        <button
+            onclick="document.getElementById('climber-menu-modal').style.display = 'none'; document.getElementById('game-selection-modal').style.display = 'flex';"
+            style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
+    </div>
+
+    <div id="ttt-menu-modal" role="dialog" aria-modal="true" aria-label="Tic Tac Toe Settings"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button onclick="openGameSelectionHub()"
+                style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
+                Back</button>
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">⚙️ Tic Tac Toe</h3>
+            <div style="width: 50px;"></div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Game Mode:</label>
+            <select id="ttt-mode-select"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; box-sizing: border-box;">
+                <option value="normal">Normal (3x3)</option>
+                <option value="ultimate">Ultimate (9 grids)</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Select Word List(s):</label>
+            <div id="ttt-list-checkboxes"
+                style="max-height: 150px; overflow-y: auto; background: #333; padding: 5px; border: 1px solid #555; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; font-size: 14px;">
+                <!-- Populated by JS -->
+            </div>
+            <textarea id="ttt-custom-words" placeholder="Or custom words: word1, word2..."
+                style="width: 100%; height: 50px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; padding: 5px; box-sizing: border-box; resize: none; margin-top: 10px; font-size: 12px;"></textarea>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Student Role:</label>
+            <select id="ttt-role-select"
+                style="width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #555; border-radius: 4px; box-sizing: border-box;">
+                <option value="both">Both Players (Shared Screen)</option>
+                <option value="1">Player 1</option>
+                <option value="2">Player 2</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 1 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('ttt-p1-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('ttt-p1-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('ttt-p1-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset"
+                    onclick="document.getElementById('ttt-p1-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="ttt-p1-color" value="#e53935"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Player 2 Color:</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('ttt-p2-color').value='#e53935'"
+                    style="background: #e53935; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('ttt-p2-color').value='#1e88e5'"
+                    style="background: #1e88e5; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('ttt-p2-color').value='#ffb300'"
+                    style="background: #ffb300; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <button type="button" class="c4-color-preset-p2"
+                    onclick="document.getElementById('ttt-p2-color').value='#43a047'"
+                    style="background: #43a047; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid white;"></button>
+                <input type="color" id="ttt-p2-color" value="#1e88e5"
+                    style="width: 35px; height: 35px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; background: transparent; margin-left: auto;">
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #444; margin: 5px 0;">
+        <button onclick="window.launchTicTacToe()"
+            style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">🎲
+            Spawn Tic Tac Toe</button>
+        <button
+            onclick="document.getElementById('ttt-menu-modal').style.display = 'none'; document.getElementById('game-selection-modal').style.display = 'flex';"
+            style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
+    </div>
+
+    <div id="flashcard-menu-modal" role="dialog" aria-modal="true" aria-label="Flash Cards Settings"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <button onclick="openGameSelectionHub()"
+                style="background: transparent; color: #00bcd4; border: 1px solid #00bcd4; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">←
+                Back</button>
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">📇 Flash Cards</h3>
+            <div style="width: 50px;"></div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Select Word List(s):</label>
+            <div id="flashcard-list-checkboxes"
+                style="max-height: 150px; overflow-y: auto; background: #111; padding: 10px; border-radius: 4px; border: 1px solid #555; display: flex; flex-direction: column; gap: 5px;">
+            </div>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom: 5px; font-size:14px;">Custom Words (comma separated):</label>
+            <textarea id="flashcard-custom-words"
+                style="width: 100%; height: 60px; box-sizing: border-box; background: #111; border: 1px solid #555; color: white; padding: 5px; border-radius: 4px;"
+                placeholder="cat, dog, bird..."></textarea>
+        </div>
+        <div>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="flashcard-speed-mode" style="transform: scale(1.2);">
+                <span>Speed Challenge (60s Timer)</span>
+            </label>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #444; margin: 5px 0;">
+        <button onclick="window.launchFlashcard()"
+            style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">🚀
+            Start Flash Cards</button>
+        <button
+            onclick="document.getElementById('flashcard-menu-modal').style.display = 'none'; document.getElementById('game-selection-modal').style.display = 'flex';"
+            style="background: #555; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 5px;">Cancel</button>
+    </div>
+    
+    <div id="sticker-modal" role="dialog" aria-modal="true" aria-label="Send Sticker"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #ffeb3b; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 250px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="margin: 0; color: #ffeb3b; font-size: 18px;">⭐ Send Sticker</h3>
+            <button onclick="document.getElementById('sticker-modal').style.display = 'none'"
+                style="background: transparent; color: #ffeb3b; border: none; font-size: 16px; cursor: pointer;">✕</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;">
+            <button onclick="sendSticker('⭐')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">⭐</button>
+            <button onclick="sendSticker('🎉')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">🎉</button>
+            <button onclick="sendSticker('👍')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">👍</button>
+            <button onclick="sendSticker('💯')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">💯</button>
+            <button onclick="sendSticker('🌟')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">🌟</button>
+            <button onclick="sendSticker('🚀')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">🚀</button>
+            <button onclick="sendSticker('👏')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">👏</button>
+            <button onclick="sendSticker('🎆')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">🎆</button>
+            <button onclick="sendSticker('🥳')" style="font-size: 32px; background: none; border: none; cursor: pointer; transition: transform 0.1s;">🥳</button>
+        </div>
+    </div>
+    
+    <div id="trash-can" class="student-restricted" data-html2canvas-ignore="true">🗑️ Drop to Delete</div>
+
+    <div id="changelog-modal" role="dialog" aria-modal="true" aria-label="What's New"
+        style="display: none; position: fixed; top: 15%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000000; color: white; flex-direction: column; gap: 15px; width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">📝 What's New!</h3>
+            <button onclick="document.getElementById('changelog-modal').style.display = 'none'"
+                style="background: transparent; color: #00bcd4; border: none; font-size: 16px; cursor: pointer;">✕</button>
+        </div>
+        <div id="changelog-content" style="max-height: 300px; overflow-y: auto; background: #111; padding: 15px; border-radius: 4px; border: 1px solid #555; font-size: 14px; line-height: 1.5; white-space: pre-wrap;">
+        </div>
+        <button onclick="document.getElementById('changelog-modal').style.display = 'none'"
+            style="background: #00bcd4; color: black; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%;">Awesome!</button>
+    </div>
+
+    <div id="cb-edit-tile-modal" role="dialog" aria-modal="true" aria-label="Edit Tile"
+        style="display: none; position: fixed; top: 20%; left: 50%; transform: translateX(-50%) scale(var(--modal-scale, 1)); transform-origin: top center; background: #222; border: 2px solid #00bcd4; padding: 20px; border-radius: 8px; z-index: 1000001; color: white; flex-direction: column; gap: 12px; width: 300px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="margin: 0; color: #00bcd4; font-size: 18px;">Edit Tile</h3>
+            <button type="button" onclick="document.getElementById('cb-edit-tile-modal').style.display = 'none'"
+                style="background: transparent; color: #00bcd4; border: none; font-size: 16px; cursor: pointer;">✕</button>
+        </div>
+        <input type="text" id="cb-edit-tile-text" placeholder="Tile text..."
+            style="width: 100%; box-sizing: border-box; padding: 8px; background: #111; border: 1px solid #555; color: white; border-radius: 4px;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <select id="cb-edit-tile-color"
+                onchange="document.getElementById('cb-edit-tile-picker').style.display = this.value === 'custom' ? 'inline-block' : 'none'"
+                style="flex: 1; padding: 8px; background: #111; border: 1px solid #555; color: white; border-radius: 4px;">
+                <option value="white">White</option>
+                <option value="green">Green</option>
+                <option value="red">Red</option>
+                <option value="yellow">Yellow</option>
+                <option value="custom">Custom...</option>
+            </select>
+            <input type="color" id="cb-edit-tile-picker" value="#00bcd4"
+                style="display: none; width: 40px; height: 34px; padding: 0; border: 1px solid #555; border-radius: 4px; background: #111; cursor: pointer;">
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" onclick="saveQuickEditTile()"
+                style="flex: 1; background: #4caf50; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">Save</button>
+            <button type="button" onclick="deleteEditingTile()"
+                style="background: #e53935; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold;">Delete</button>
+        </div>
+    </div>
+
+    <div id="pen-color-popover" class="pen-color-popover" role="dialog" aria-label="Pen Color">
+        <div class="pen-color-group" style="margin-bottom: 0;">
+            <button type="button" class="pen-color-swatch active" data-color="auto" onclick="setPenColor('auto', true)" title="Auto (Matches Theme)">A</button>
+            <button type="button" class="pen-color-swatch" data-color="#e53935" style="background: #e53935;" onclick="setPenColor('#e53935', true)" aria-label="Red pen" title="Red"></button>
+            <button type="button" class="pen-color-swatch" data-color="#fdd835" style="background: #fdd835;" onclick="setPenColor('#fdd835', true)" aria-label="Yellow pen" title="Yellow"></button>
+            <button type="button" class="pen-color-swatch" data-color="#1e88e5" style="background: #1e88e5;" onclick="setPenColor('#1e88e5', true)" aria-label="Blue pen" title="Blue"></button>
+            <button type="button" class="pen-color-swatch" data-color="#43a047" style="background: #43a047;" onclick="setPenColor('#43a047', true)" aria-label="Green pen" title="Green"></button>
+            <input type="color" id="pen-color-popover-picker" value="#00bcd4" oninput="setPenColor(this.value)" aria-label="Custom pen color" title="Custom pen color" class="pen-color-picker">
+        </div>
+    </div>
+
+    <div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title"
+        style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2000001; align-items: center; justify-content: center;">
+        <div style="background: #222; border: 2px solid #00bcd4; border-radius: 8px; padding: 20px; width: 340px; max-width: 90vw; color: white; box-shadow: 0 8px 28px rgba(0,0,0,0.6);">
+            <h3 id="confirm-modal-title" style="margin: 0 0 10px 0; color: #00bcd4; font-size: 18px;">Confirm Action</h3>
+            <p id="confirm-modal-message" style="margin: 0 0 18px 0; color: #ddd; font-size: 14px; line-height: 1.45;"></p>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" id="confirm-modal-cancel"
+                    style="background: #555; color: white; border: none; border-radius: 4px; padding: 8px 14px; cursor: pointer; font-weight: bold;">Cancel</button>
+                <button type="button" id="confirm-modal-ok"
+                    style="background: #e53935; color: white; border: none; border-radius: 4px; padding: 8px 14px; cursor: pointer; font-weight: bold;">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js?v=1.5.2"></script>
+    <script src="customboards.js?v=1.4.7"></script>
+    <script src="climber.js?v=1.4.0"></script>
+    <script src="tictactoe.js?v=1.4.0"></script>
+    <script src="flashcard.js?v=1.4.0"></script>
 </body>
+
 </html>

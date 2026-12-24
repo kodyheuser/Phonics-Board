@@ -1,0 +1,19 @@
+{
+  "name": "Blosser Center Board",
+  "short_name": "Blosser Board",
+  "description": "Interactive phonics and reading word-builder board for live tutoring sessions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1a1a",
+  "theme_color": "#1E8B6A",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

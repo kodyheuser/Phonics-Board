@@ -1,0 +1,37 @@
+v1.4.0
+
+- Added Stickers!
+
+- Added the ability to make tiles flash by clicking on them with the scroll wheel (Mouse 3)
+
+- Added new mini-games: Flash Cards, 4 in a Row, Tic Tac Toe, and Word Climber
+
+- Formatted white tiles into 3 distinct rows to prevent red tiles from clipping off-screen.
+
+- Added a changelog popup to notify users of updates.
+
+- Fixed scaling issues with tiles on the word board
+
+- Fixed hidden tiles not reappearing on reset tiles clicked
+
+- Added Custom Color picker for custom tiles with automatic readable text contrast
+
+- Added 3 Custom Board Preset Tabs (open, rename, save, Edit Mode, Grid Snap, Quick Tile Edit, and per-tab drawing)
+
+- Added MongoDB cloud sync for tutor presets, layouts, custom word lists, and missed Flash Card word history
+
+- Added draggable top tabs with saved order and fixed tab reordering snapback
+
+- Added Undo / Redo for moves, drawings, tile flips, creates, deletes, and clears
+
+- Added drawing pen color selector (and right-click color popover on the pen icon), tutor-only board mute with per-user volume slider, and named remote cursors
+
+- Added a toolbar session timer/stopwatch and dark-themed in-app confirmation modals
+
+- Added JSON Export / Import for backing up and sharing presets
+
+- Hardened server security, input validation, rate limiting, and Docker configuration
+
+- Fixed the changelog popup appearing behind the login screen on load
+
+- Redesigned and uniformed the top toolbar buttons
