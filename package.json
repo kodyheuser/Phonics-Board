@@ -1,9 +1,15 @@
 {
   "name": "word-builder",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/script.js && node --check public/customboards.js && node --check public/climber.js && node --check public/tictactoe.js && node --check public/flashcard.js && node --check public/presetwordlists.js && node --check tests/unit.test.js && node --check tests/smoke.test.js",
+    "test": "node --test tests/unit.test.js",
+    "test:smoke": "node --test tests/smoke.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
